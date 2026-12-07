@@ -1,0 +1,132 @@
+---
+title: "FoodMRI manuscript analysis code"
+date: "2026-12-07"
+output: github_document
+---
+
+# Scope
+
+This source-code snapshot is organized against manuscript revision
+`261201_ManuFig`. Paths in this document are relative to the package root.
+MATLAB and Python scripts are copies of the project sources. Jupyter
+notebook copies retain their cells but have saved outputs, execution counts
+and attachments cleared. Participant data, stimulus images, atlas files,
+derived datasets, analysis results, figures and manuscript files are supplied
+separately where available.
+
+# Figure and analysis index
+
+| Manuscript item | Analysis and plotting entry points |
+|---|---|
+| Figure 1 and Figure S1 | In `behav_DNN/`, run `run_001_predictSubjectValue_Data.ipynb` for subject-level prediction scores, `plot_01_predictSV_online_CLIP_CONVNEXT_meanSEM.m` for the online comparison, `plot_00_predictSV_*_individual_S1.m` for the expanded model comparisons, and `plot_00_HistogramRating_*.m` for rating distributions. |
+| Controlled-backbone analysis | `behav_DNN/run_003_CLIP_CONV_ControlledBackbone.ipynb` and `behav_DNN/plot_01_predictSV_ControlledBackbone.m`. |
+| Figure 2 | `behav_DNN/run_002_extractActivationPattern.ipynb`, then `run003_PlotRDM_RSA.m`, `plot_02_RSA_Embedded_Visual_Bootstrap.m`, and `plot_02_RSA_Embedded_Healthiness.m` in the same folder. |
+| Figure 3 | The package includes working-project scripts for the univariate GLM and spherical ROIs. The complete workflow requires additional preprocessing and group-contrast steps, as described below. The task schematic is a manuscript illustration. |
+| Figure 4 and Table S1 | In `fMRI_GLMs_MVPA/`, run `run_mvpa_rsa001_CLIP.m`, `run_mvpa_rsa001_CONV.m`, and `run_mvpa_rsa006_CLIP_CONV_GLM.m`. Use the group scripts `run_model_RFX_000_001.m` and `run_model_RFX_006_CLIP_CONV_GLM.m`. |
+| Figures 5 and S3 | Use `behav_DNN/plot_03_RSA_Embedded_Layer.m` with the original layer features from notebook 002 for Figure 5. Use `behav_DNN/plot_03_RSA_Embedded_Layer_LayerNorm.m` with the alternate feature set from notebook 004 for Figure S3. |
+| Figure 6a and Tables S2–S4 | In `fMRI_GLMs_MVPA/`, use `run_mvpa_rsa004_CLIP_AllLayers.m` for the original six layers, `run_mvpa_rsa008_CLIP_AllLayers_CLIPPredValue.m` for predicted value (target 7), and `run_mvpa_rsa000_SV.m` for observed value. The corresponding RFX scripts are 004, 008 and 000/001. |
+| Figures 6b and S4 | In `fMRI_GLMs_MVPA/`, use `run_mvpa_rsa008_CLIP_AllLayers_CLIPPredValue_ROIs.m`, `run_mvpa_rsa000_SV_ROIs.m`, and `plot_06_RSA_ROI_CLIP_AllLayers.m`. The grouped presentation uses `plot_06_RSA_ROI_CLIP_AllLayers_GroupedHot.m`. |
+| Figure S2 | In `fMRI_GLMs_MVPA/`, run the `run_mvpa_rsa001_*_ROIs.m` entries for CLIP and ConvNeXt, then `plot_05_RSA_ROI_Pathway.m` and `plot_07_RSA_ROI_CLIP_minus_CONV.m`. The latter computes the direct paired ROI comparison. |
+| Figures S5 and S6 | Use the alternate CLIP features from notebook 004. In `fMRI_GLMs_MVPA/`, the 104 and 108 subject-level and RFX scripts cover the layer and prediction maps, respectively. Use `run_mvpa_rsa108_CLIP_AllLayers_LayerNorm_CLIPPredValue_ROIs.m` with the observed-value ROI results and `plot_106_RSA_ROI_CLIP_AllLayers_LayerNorm.m` or its `_GroupedHot` companion for ROI figures. |
+| Figure S7 | `behav_DNN/plot_03_RSA_Embedded_Layer_CorrelationMatrix.m` gives the six-layer RDM correlation matrix. In `fMRI_GLMs_MVPA/`, `run_mvpa_rsa003_CLIP_LayerSV.m` and `run_model_RFX_003_CLIP_LayerSV.m` provide the simultaneous regression for layers 1, 4, 6 and actual subjective value. |
+
+Additional code from the project README covers bidirectional partial RSA,
+ROI noise ceilings, partial layer correlations, RDM comparisons including
+predicted and observed value, and the regression variant with predicted value
+(`007`). These are available alongside the manuscript entry points.
+
+# Set-up and execution
+
+1. **Configure dependencies.** The notebooks specify Python dependencies
+   and pretrained-model checkpoints. The primary model comparison uses
+   OpenCLIP ConvNeXt-Base (`laion400m_s13b_b51k`) and torchvision
+   ConvNeXt-Base (`IMAGENET1K_V1`), whose features are taken after final
+   LayerNorm and before the classifier. The supplemental prediction
+   comparison also uses ResNet-101 and VGG-16. MATLAB analyses require SPM
+   (SPM25 in the manuscript), CoSMoMVPA and Statistics and Machine Learning
+   Toolbox. The spherical ROI scripts in `fMRI_GLMs_ROI/` use MarsBaR.
+   MRIcroGL rendering scripts use its built-in `gl` module. PNG
+   post-processing uses Pillow.
+2. **Supply inputs and configure paths.** Behavioural scripts expect inputs
+   under `behav_DNN/datasets/`, including `data_images_raw/`, the Online 1,
+   Online 2 and fMRI rating tables, and `food.pics.database.value.xlsx`.
+   The fMRI RSA scripts expect trial ratings and image identifiers under
+   `data_behav/sub_XXX/` and subject-level derivatives under the path
+   configured in each script. Several scripts retain the original absolute
+   paths. Replace paths rooted at
+   `/Users/shinsuke/Library/CloudStorage/Dropbox/p24_FoodMRI` and
+   `/Volumes/mri_suzuki7/FOOD_MRI/derivatives` with your local package
+   and derivatives locations before running those scripts. Keep the
+   feature files and their `image_manifest.csv` together because the RSA
+   depends on matching image order. Supply preprocessed fMRI derivatives
+   separately. The manuscript specifies fMRIPrep 25.2.3 and the
+   MNI152NLin2009cAsym template.
+3. **Run the notebooks and behavioural analyses.** Run notebooks 001 (value
+   prediction), 002 (final and original intermediate features), 003
+   (controlled backbone, as needed) and 004 (alternate CLIP features, as
+   needed) from `behav_DNN/`. Their output directories start with the
+   corresponding `results_00N_` prefix. MATLAB plots and tables are written
+   under `behav_DNN/fig_eps/` and `behav_DNN/results_matlab/` where applicable.
+4. **Prepare trial-wise fMRI inputs.** Add `fMRI_models/`,
+   `fMRI_GLMs_MVPA/` and `fMRI_GLMs/` to the MATLAB path. Define the
+   trial-wise model with `make_glm_000_mvpa` and estimate it with
+   `run_model_1st_mvpa` using unsmoothed preprocessed inputs. Keep
+   `get_FD_from_rp.m` on the MATLAB path. Run `run_create_group_mask`
+   after subject-level GLM estimation. For the anatomically defined RSA,
+   supply Wang and Brainnetome atlas inputs to
+   `fMRI_GLMs_MVPA/atlas/wang/` and
+   `fMRI_GLMs_MVPA/atlas/brainnetome/` as specified by
+   `run00_define_recommended_rois.m`, then run that script.
+5. **Run subject-level RSA, group inference and plots.** Use the entry
+   points in the figure index. Subject-level maps are written alongside
+   each `glm_000_mvpa` model. Group RFX outputs are written below
+   `fMRI_GLMs_MVPA/glm_000_mvpa/`. Use each output manifest to resolve
+   numbered target folders. After RFX estimation, use
+   `run_threshold_RFX(group_analysis_dir, 10)` for the particular output
+   if thresholding is needed. The batch threshold script targets a fixed
+   list of analyses. The positive RSA map shown at voxel-level FWE
+   `p < 0.05` with the additional ten-voxel display filter is named
+   `spmT_0001_voxelFWE_p05_k10.nii`.
+
+For Figure 3, the package retains `fMRI_models/make_glm_000.m` for
+subjective-value GLM design, `fMRI_GLMs/run_model_1st_6_new.m` as a
+first-level estimation reference, and the MarsBaR scripts in
+`fMRI_GLMs_ROI/` for spherical ROI definition, analysis and plotting.
+Their default model names and subject lists differ. To reproduce Figure 3,
+use the manuscript's 4-mm FWHM inputs, align the GLM and ROI settings with
+the manuscript, and supply the subject-level contrast and group-analysis
+steps separately.
+
+# Maps and cluster tables
+
+MRIcroGL scripts in `fMRI_GLMs_MVPA/` render the selected thresholded maps
+into `figures_MRIcroGL/`. Use
+`save_MRIcroGL_X_slices_all_positive.py` for the original layer outputs
+and `save_MRIcroGL_X_slices_RFX_104_LayerNorm.py` for the alternate layer
+outputs. The 006 and 008 rendering scripts cover the simultaneous model
+comparison and predicted value, respectively. The post-processing scripts
+handle transparency, cropping and final placement. Main manuscript panels
+were assembled from the exported assets.
+
+`fMRI_GLMs_MVPA/export_searchlight_cluster_tables.m` exports cluster and
+peak rows for its configured final-feature and 006 maps using SPM and
+xjView/AAL3. To extract rows for other tables such as S2–S4, use the same
+extractor with its analysis list pointed at the corresponding layer and
+value RFX folders. The extractor produces CSV files for use when
+assembling the manuscript tables.
+
+# Interpretation of RSA outputs
+
+- Zero-order and partial Spearman maps store Fisher-transformed
+  correlations. The 003, 006 and 007 multiple-regression maps store
+  coefficients or coefficient contrasts.
+- In the bilateral layer ROI plots, left and right Fisher-z values are
+  averaged within participant. The plot scripts can display Spearman
+  correlations after back-transformation while testing bilateral Fisher-z
+  values. The paired model comparison has its own correction family
+  documented in `plot_07_RSA_ROI_CLIP_minus_CONV.m`.
+- The RFX scripts can create 4-mm FWHM smoothed searchlight maps from
+  unsmoothed individual RSA maps when needed. The ten-voxel extent filter
+  follows voxel-level FWE thresholding.
+
+See [FILES.txt](FILES.txt) for the complete package inventory.
